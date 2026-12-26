@@ -102,6 +102,7 @@ class Config:
     idle_style: str = "classic"  # the clock's face, or rotate (#162)
     idle_color_mode: str = "fixed"  # fixed, daylight, random (#162)
     idle_interval: int = 300  # seconds a rotate/random slot lasts (#162)
+    idle_dialect: str = "de"  # how the wordgrid tells the time; clock_styles reads the variable itself
     display_queue: int = 1  # displays that may wait for the panel; 1 = newest wins (#142)
     # seconds a held display (the table tennis score) stays unchanged before
     # ambient programme may play over it; 0 = never (#166)
@@ -377,6 +378,7 @@ def load_config() -> Config:
         idle_interval=_env_int(
             "LED_IDLE_INTERVAL", styles.DEFAULT_INTERVAL, minimum=styles.MIN_INTERVAL, maximum=styles.MAX_INTERVAL
         ),
+        idle_dialect=parse_choice("LED_IDLE_DIALECT", _getenv("LED_IDLE_DIALECT", ""), styles.DIALECTS, "de"),
         display_queue=_env_int("DISPLAY_QUEUE", 1, minimum=1),
         ambient_after_hold=_env_int("AMBIENT_AFTER_HOLD", 60, minimum=0),
         redis_startup_timeout=parse_redis_startup_timeout(_getenv("REDIS_STARTUP_TIMEOUT", "")),

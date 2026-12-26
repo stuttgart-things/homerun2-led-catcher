@@ -16,8 +16,13 @@ from led_catcher.display.clock_styles import (
     BINARY_DOT,
     BINARY_ROW,
     DAYLIGHT,
+    DIALECTS,
+    OFF_DIM,
     STYLES,
+    WORD_GRIDS,
     daylight_color,
+    dim,
+    grid_words,
     render,
     resolve,
     word_lines,
@@ -105,6 +110,68 @@ def test_word_lines(hour, minute, lines):
     assert word_lines(hour, minute) == lines
 
 
+# ---- the letter grid ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "dialect, hour, minute, text",
+    [
+        ("de", 13, 2, "ES IST EIN UHR"),
+        ("de", 10, 0, "ES IST ZEHN UHR"),
+        ("de", 4, 0, "ES IST VIER UHR"),
+        ("de", 12, 30, "ES IST HALB EINS"),
+        ("de", 16, 37, "ES IST FÜNF NACH HALB FÜNF"),
+        ("de", 12, 20, "ES IST ZWANZIG NACH ZWÖLF"),
+        ("swabian", 9, 15, "ES ISCH VIERTEL ZEHNE"),
+        ("swabian", 9, 47, "ES ISCH DREIVIERTEL ZEHNE"),
+        ("swabian", 12, 20, "ES ISCH ZEHN VOR HALB OINS"),
+        ("swabian", 23, 58, "ES ISCH FÜNF VOR ZWÖLFE"),
+        ("swabian", 17, 0, "ES ISCH FÜNFE"),
+    ],
+)
+def test_grid_words(dialect, hour, minute, text):
+    assert " ".join(word for word, _, _ in grid_words(dialect, hour, minute)) == text
+
+
+def test_every_dialect_has_a_grid_that_fits():
+    assert set(DIALECTS) == set(WORD_GRIDS)
+    for grid in WORD_GRIDS.values():
+        assert [len(row) for row in grid.rows] == [11] * 10
+
+
+@pytest.mark.parametrize("dialect", DIALECTS)
+def test_the_grid_reads_in_order_with_gaps_all_day(dialect):
+    for hour in range(24):
+        for minute in range(0, 60, 5):
+            words = grid_words(dialect, hour, minute)
+            for (word, row, col), (after, next_row, next_col) in zip(words, words[1:]):
+                apart = next_row > row or (next_row == row and next_col > col + len(word))
+                assert apart, f"{hour:02d}:{minute:02d}: {word} {after}"
+
+
+def test_the_grid_lights_the_words_and_dims_the_rest(monkeypatch):
+    monkeypatch.setenv("LED_IDLE_DIALECT", "swabian")
+    image = render("wordgrid", ORANGE, local(2026, 11, 17, 9, 45, 0))
+
+    def colours(row: int) -> set:
+        band = image.crop((5, 2 + row * 6, 60, 7 + row * 6))
+        return {colour for _, colour in band.getcolors(55 * 5)} - {(0, 0, 0)}
+
+    assert colours(2) == {ORANGE}, "DREIVIERTEL fills its row"
+    assert colours(3) == {dim(ORANGE, OFF_DIM)}, "neither VOR nor NACH"
+    assert image.tobytes() != render("words", ORANGE, local(2026, 11, 17, 9, 45, 0)).tobytes()
+
+
+def test_the_dialect_defaults_to_standard_german(monkeypatch):
+    monkeypatch.delenv("LED_IDLE_DIALECT", raising=False)
+    german = render("wordgrid", ORANGE, NOW).tobytes()
+    assert load_config().idle_dialect == "de"
+
+    monkeypatch.setenv("LED_IDLE_DIALECT", "Swabian")
+    assert load_config().idle_dialect == "swabian"
+    assert render("wordgrid", ORANGE, NOW).tobytes() != german
+
+
 # ---- drawing --------------------------------------------------------------------
 
 
@@ -159,7 +226,12 @@ def test_the_environment_picks_the_face(monkeypatch):
 
 @pytest.mark.parametrize(
     "key, value",
-    [("LED_IDLE_STYLE", "sundial"), ("LED_IDLE_COLOR_MODE", "rainbow"), ("LED_IDLE_INTERVAL", "5")],
+    [
+        ("LED_IDLE_STYLE", "sundial"),
+        ("LED_IDLE_COLOR_MODE", "rainbow"),
+        ("LED_IDLE_INTERVAL", "5"),
+        ("LED_IDLE_DIALECT", "klingon"),
+    ],
 )
 def test_an_unknown_face_fails_startup(monkeypatch, key, value):
     monkeypatch.setenv(key, value)

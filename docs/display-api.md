@@ -284,7 +284,7 @@ picker.
 
 ### Faces: styles and colour modes
 
-The clock above is the `classic` style in a `fixed` colour, the default. Four
+The clock above is the `classic` style in a `fixed` colour, the default. Five
 more styles change at most once a minute:
 
 | Style | Face |
@@ -293,6 +293,7 @@ more styles change at most once a minute:
 | `big` | hours over minutes in seven-segment digits, as large as the panel takes |
 | `binary` | BCD: a column of dots per digit, the 8 on top; the time in small figures below |
 | `words` | German word clock: `ES IST / VIERTEL / NACH / ZEHN`, minutes past the five in corner dots |
+| `wordgrid` | a grid of 11x10 letters in which the words of the time light up; standard German or [Swabian](#the-wordgrids-dialect) |
 | `analog` | dial with twelve marks, hour and minute hands |
 | `rotate` | a different style every `interval`, each style once a round in shuffled order |
 
@@ -321,6 +322,20 @@ Every face but `classic` is drawn once, on the server (`display/clock_styles.py`
 The simulator and `/wall` fetch it from `GET /api/preview/clock` — the style
 and colour the slot picks, `validFor` seconds until it changes, and the 64x64
 frame the panel shows — and `/wall` scales it up like the scoreboard.
+
+#### The wordgrid's dialect
+
+`LED_IDLE_DIALECT` picks the letters and the words, at startup only:
+
+| Time | `de` (default) | `swabian` |
+|------|----------------|-----------|
+| 9:15 | ES IST VIERTEL NACH NEUN | ES ISCH VIERTEL ZEHNE |
+| 9:45 | ES IST VIERTEL VOR ZEHN | ES ISCH DREIVIERTEL ZEHNE |
+| 12:20 | ES IST ZWANZIG NACH ZWÖLF | ES ISCH ZEHN VOR HALB OINS |
+| 17:00 | ES IST FÜNF UHR | ES ISCH FÜNFE |
+
+The corner dots count the minutes past the five, as in `words`. Another dialect
+is one more entry in `WORD_GRIDS` (`display/clock_styles.py`) and in `DIALECTS`.
 
 ## OpenAPI
 

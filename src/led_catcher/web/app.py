@@ -342,6 +342,7 @@ CONTROL_PANEL_HTML = """<form class="panel-control" id="panel-control" autocompl
             <option value="big">big</option>
             <option value="binary">binary</option>
             <option value="words">words</option>
+            <option value="wordgrid">wordgrid</option>
             <option value="analog">analog</option>
             <option value="rotate">rotate</option>
         </select>
@@ -358,11 +359,12 @@ CONTROL_PANEL_HTML = """<form class="panel-control" id="panel-control" autocompl
     <label for="pc-pl-urls">URLs</label>
     <textarea id="pc-pl-urls" rows="2" placeholder="https://… one per line, after the images"></textarea>
     <label for="pc-pl-clocks">Clocks</label>
-    <select id="pc-pl-clocks" multiple size="5" title="Ctrl/Cmd-click for several; colours from the Idle screen rows">
+    <select id="pc-pl-clocks" multiple size="6" title="Ctrl/Cmd-click for several; colours from the Idle screen rows">
         <option value="classic">classic</option>
         <option value="big">big</option>
         <option value="binary">binary</option>
         <option value="words">words</option>
+        <option value="wordgrid">wordgrid</option>
         <option value="analog">analog</option>
     </select>
     <label for="pc-pl-order">Order</label>
