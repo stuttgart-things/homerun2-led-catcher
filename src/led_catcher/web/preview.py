@@ -106,7 +106,7 @@ def create_preview_router() -> APIRouter:
 
     @router.get("/api/preview/clock")
     async def preview_clock(
-        style: Literal["classic", "big", "binary", "words", "analog", "rotate"] = "classic",
+        style: Literal["classic", "big", "binary", "words", "wordgrid", "analog", "rotate"] = "classic",
         colorMode: Literal["fixed", "daylight", "random"] = "fixed",  # noqa: N803 - the API's JSON name
         color: str = Query("0,100,255", max_length=16, pattern=r"^\d{1,3},\d{1,3},\d{1,3}$"),
         interval: int = Query(DEFAULT_INTERVAL, ge=MIN_INTERVAL, le=MAX_INTERVAL),

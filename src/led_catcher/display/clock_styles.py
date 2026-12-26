@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import colorsys
 import math
+import os
 import random
 import time
 from dataclasses import dataclass
@@ -24,16 +25,18 @@ from dataclasses import dataclass
 from led_catcher.display.bdf import load_metrics
 
 # classic first: the default, and the only face that blinks.
-STYLES = ("classic", "big", "binary", "words", "analog")
+STYLES = ("classic", "big", "binary", "words", "wordgrid", "analog")
 # rotate: a different style every interval, from STYLES in a shuffled order.
 IDLE_STYLES = (*STYLES, "rotate")
 COLOR_MODES = ("fixed", "daylight", "random")
+# How the wordgrid tells the time: LED_IDLE_DIALECT.
+DIALECTS = ("de", "swabian")
 
 DEFAULT_INTERVAL = 300
 MIN_INTERVAL = 30
 MAX_INTERVAL = 86400
 
-# What an unlit dot of the binary clock and the dial's minute marks get of the colour.
+# What an unlit dot of the binary clock, an unlit letter of the wordgrid and the dial's minute marks get of the colour.
 OFF_DIM = 0.12
 TICK_DIM = 0.35
 WORDS_DIM = 0.45
@@ -259,9 +262,162 @@ def draw_words(matrix, color, local: time.struct_time) -> None:
         x = (matrix.width - metrics.text_width(line)) // 2
         matrix.draw_text(font, x, y + metrics.baseline, dim(color, WORDS_DIM) if i == 0 else color, line)
         y += metrics.height + gap
+    _minute_dots(matrix, color, local.tm_min)
+
+
+def _minute_dots(matrix, color, minute: int) -> None:
+    """The minutes past the last five, clockwise from the top left corner."""
     corners = ((0, 0), (matrix.width - 2, 0), (matrix.width - 2, matrix.height - 2), (0, matrix.height - 2))
-    for x, y in corners[: local.tm_min % 5]:
+    for x, y in corners[: minute % 5]:
         _fill(matrix, x, y, 2, 2, color)
+
+
+@dataclass(frozen=True)
+class WordGrid:
+    """A letter grid and the words that tell the time in it."""
+
+    rows: tuple[str, ...]
+    intro: tuple[str, ...]
+    hours: tuple[str, ...]
+    """Twelve o'clock first."""
+    phrases: tuple[tuple[str, bool], ...]
+    """Per five minutes: the words before the hour, and whether it is the next hour."""
+    hour_row: int
+    """The first row hours are looked for in: FÜNF, ZEHN and VIER(TEL) are minutes above it."""
+    full_hour: str = ""
+    """What follows the hour when no minutes are told."""
+
+
+# Words lit together never touch: another row, or an unlit letter in between.
+# What is left over is filler, some of it Swabian.
+WORD_GRIDS = {
+    "de": WordGrid(
+        rows=(
+            "ESKISTMZEHN",
+            "FÜNFVIERTEL",
+            "ZWANZIGKVOR",
+            "NACHBPHALBG",
+            "ZWÖLFKSECHS",
+            "EINSDREIELF",
+            "SIEBENRFÜNF",
+            "ZWEIMVIERTB",
+            "ACHTGNEUNKD",
+            "ZEHNPLWUHRS",
+        ),
+        intro=("ES", "IST"),
+        hours=HOURS,
+        phrases=tuple((" ".join(words), next_hour) for words, next_hour in WORDS),
+        hour_row=4,
+        full_hour="UHR",
+    ),
+    # A quarter past nine is "viertel zehne", a quarter to ten "dreiviertel zehne".
+    "swabian": WordGrid(
+        rows=(
+            "ESKISCHGELL",
+            "FÜNFKZEHNGB",
+            "DREIVIERTEL",
+            "VORNACHMUGG",
+            "HALBKZWÖLFE",
+            "ZWOINSDREIE",
+            "SECHSEVIERE",
+            "SIEBENEELFE",
+            "FÜNFEKACHTE",
+            "ZEHNEUNEHOI",
+        ),
+        intro=("ES", "ISCH"),
+        hours=(
+            *("ZWÖLFE", "OINS", "ZWOI", "DREIE", "VIERE", "FÜNFE"),
+            *("SECHSE", "SIEBENE", "ACHTE", "NEUNE", "ZEHNE", "ELFE"),
+        ),
+        phrases=(
+            ("", False),
+            ("FÜNF NACH", False),
+            ("ZEHN NACH", False),
+            ("VIERTEL", True),
+            ("ZEHN VOR HALB", True),
+            ("FÜNF VOR HALB", True),
+            ("HALB", True),
+            ("FÜNF NACH HALB", True),
+            ("ZEHN NACH HALB", True),
+            ("DREIVIERTEL", True),
+            ("ZEHN VOR", True),
+            ("FÜNF VOR", True),
+        ),
+        hour_row=4,
+    ),
+}
+
+GRID_PITCH_X, GRID_PITCH_Y = 5, 6
+GRID_GLYPH_H = 5
+# Drawn by hand: the 4x6 font's N reads as an H, and its umlauts are lower case.
+GRID_GLYPHS = {
+    "N": ("#..#", "##.#", "#.##", "#..#", "#..#"),
+    "Ö": ("#.#", "...", "###", "#.#", "###"),
+    "Ü": ("#.#", "...", "#.#", "#.#", "###"),
+}
+
+
+def configured_dialect() -> str:
+    """LED_IDLE_DIALECT, read when drawing, as the fonts are: the panel, a
+    playlist's clock and the canvases' preview all say it the same way.
+    load_config() refuses an unknown one at startup."""
+    value = os.environ.get("LED_IDLE_DIALECT", "").strip().lower()
+    return value if value in WORD_GRIDS else DIALECTS[0]
+
+
+def grid_words(dialect: str, hour: int, minute: int) -> list[tuple[str, int, int]]:
+    """The words lit at a time, in reading order, each with its row and column."""
+    grid = WORD_GRIDS[dialect]
+    phrase, next_hour = grid.phrases[minute // 5]
+    h = (hour + (1 if next_hour else 0)) % 12
+    name = grid.hours[h]
+    after = []
+    if not phrase and grid.full_hour:
+        after = [grid.full_hour]
+        name = "EIN" if h == 1 else name
+    placed = []
+
+    def place(word: str, first_row: int = 0) -> None:
+        for row in range(first_row, len(grid.rows)):
+            col = grid.rows[row].find(word)
+            if col >= 0:
+                placed.append((word, row, col))
+                return
+        raise ValueError(f"wordgrid '{dialect}' has no {word}")
+
+    for word in (*grid.intro, *phrase.split()):
+        place(word)
+    for word in (name, *after):
+        place(word, grid.hour_row)
+    return placed
+
+
+def draw_wordgrid(matrix, color, local: time.struct_time) -> None:
+    """A grid of letters in which the words of the time light up."""
+    from led_catcher.display.modes import _resolve_font
+
+    dialect = configured_dialect()
+    rows = WORD_GRIDS[dialect].rows
+    lit = {
+        (row, col + i) for word, row, col in grid_words(dialect, local.tm_hour, local.tm_min) for i in range(len(word))
+    }
+    font = _resolve_font("4x6.bdf")
+    off = dim(color, OFF_DIM)
+    left = (matrix.width - (len(rows[0]) * GRID_PITCH_X - 1)) // 2
+    top = (matrix.height - ((len(rows) - 1) * GRID_PITCH_Y + GRID_GLYPH_H)) // 2
+    for row, letters in enumerate(rows):
+        for col, char in enumerate(letters):
+            shade = color if (row, col) in lit else off
+            x, y = left + col * GRID_PITCH_X, top + row * GRID_PITCH_Y
+            glyph = GRID_GLYPHS.get(char)
+            if glyph is None:
+                matrix.draw_text(font, x, y + GRID_GLYPH_H, shade, char)
+                continue
+            for dy, line in enumerate(glyph):
+                for dx, dot in enumerate(line):
+                    if dot == "#":
+                        matrix.set_pixel(x + dx, y + dy, *shade)
+    _minute_dots(matrix, color, local.tm_min)
 
 
 def _line(matrix, x0: float, y0: float, x1: float, y1: float, color, width: int = 1) -> None:
@@ -300,7 +456,13 @@ def draw_analog(matrix, color, local: time.struct_time) -> None:
     _fill(matrix, round(cx) - 1, round(cy) - 1, 3, 3, dim(color, 0.6))
 
 
-DRAW = {"big": draw_big, "binary": draw_binary, "words": draw_words, "analog": draw_analog}
+DRAW = {
+    "big": draw_big,
+    "binary": draw_binary,
+    "words": draw_words,
+    "wordgrid": draw_wordgrid,
+    "analog": draw_analog,
+}
 
 
 def render(style: str, color, now: float, width: int = 64, height: int = 64):

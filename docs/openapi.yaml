@@ -390,6 +390,7 @@ components:
             - big
             - binary
             - words
+            - wordgrid
             - analog
             - rotate
           - type: 'null'
@@ -462,6 +463,7 @@ components:
           - big
           - binary
           - words
+          - wordgrid
           - analog
           - rotate
           title: Style

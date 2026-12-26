@@ -158,7 +158,7 @@ class PlaylistItem(BaseModel):
 
     kind: Literal["image", "gif", "clock"] = Field(description="image/gif: a picture; clock: an idle clock face.")
     image: str | None = Field(default=None, description="image/gif: a file name in visual_aid/ or an https:// URL.")
-    style: Literal["classic", "big", "binary", "words", "analog", "rotate"] = Field(
+    style: Literal["classic", "big", "binary", "words", "wordgrid", "analog", "rotate"] = Field(
         default="classic", description="clock: the face."
     )
     colorMode: Literal["fixed", "daylight", "random"] = Field(  # noqa: N815 - the API's JSON name
@@ -240,7 +240,7 @@ class IdleRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     mode: Literal["off", "clock"] = Field(description="clock: show the time whenever nothing else is on the panel.")
-    style: Literal["classic", "big", "binary", "words", "analog", "rotate"] | None = Field(
+    style: Literal["classic", "big", "binary", "words", "wordgrid", "analog", "rotate"] | None = Field(
         default=None,
         description="The clock's face; rotate changes it every interval. Omitted: keep the current one.",
     )
