@@ -10,7 +10,7 @@
       "managerFilePatterns": [
         "/^\\.github/workflows/[^/]+\\.ya?ml$/",
         "/^Taskfile\\.ya?ml$/",
-        "/^dagger/main\\.go$/"
+        "/^\\.dagger/homerun2-led-catcher/main\\.go$/"
       ],
       "matchStrings": [
         "ruff-version:\\s*[\"']?(?<currentValue>[0-9][^\"'\\s]*)[\"']?",
@@ -26,7 +26,7 @@
       "managerFilePatterns": [
         "/^\\.github/workflows/[^/]+\\.ya?ml$/",
         "/^Taskfile\\.ya?ml$/",
-        "/^dagger/main\\.go$/"
+        "/^\\.dagger/homerun2-led-catcher/main\\.go$/"
       ],
       "matchStrings": [
         "[\"']?(?<currentValue>3\\.\\d+-slim)[\"']?\\s*#\\s*renovate: python",
@@ -35,6 +35,21 @@
       "datasourceTemplate": "docker",
       "depNameTemplate": "python",
       "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "DAGGER_MODULE_VERSION in Taskfile.yaml and the module pins in the workflows: stuttgart-things/dagger is released as one version.",
+      "managerFilePatterns": [
+        "/^Taskfile\\.ya?ml$/",
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "DAGGER_MODULE_VERSION: (?<currentValue>v\\d+\\.\\d+\\.\\d+)",
+        "github\\.com/stuttgart-things/dagger/[a-z0-9-]+@(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "stuttgart-things/dagger",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
     }
   ],
   "packageRules": [
@@ -43,7 +58,10 @@
       "matchPackageNames": [
         "ruff"
       ],
-      "groupName": "ruff"
+      "groupName": "ruff",
+      "prBodyNotes": [
+        "⚠️ If this PR changes `.dagger/homerun2-led-catcher/main.go`, run `dagger generate -y` and commit the result: the defaults are also in the generated code."
+      ]
     },
     {
       "description": "Move the Dockerfile's Python and the CI/Taskfile/Dagger pins together, so the image never runs a version the tests skip (#88)",
@@ -53,7 +71,13 @@
       "matchPackageNames": [
         "python"
       ],
-      "groupName": "python"
+      "groupName": "python",
+      "prBodyNotes": [
+        "⚠️ If this PR changes `.dagger/homerun2-led-catcher/main.go`, run `dagger generate -y` and commit the result: the defaults are also in the generated code."
+      ]
     }
+  ],
+  "ignorePaths": [
+    ".dagger/**/go.mod"
   ]
 }
