@@ -109,7 +109,7 @@ Redis Stream ──► RedisConsumer ──┬──► log_handler (structured 
 - `src/led_catcher/display/clock.py` — the idle screen: clock texts, layout, drawing; the canvas mirrors it (classic only)
 - `src/led_catcher/display/clock_styles.py` — the other idle faces (big, binary, words, wordgrid, analog), `rotate` and the colour modes; drawn only here, the canvases fetch the frame from `/api/preview/clock`
 - `src/led_catcher/tools/publish.py` — `led-catcher-publish` test message producer
-- `dagger/main.go` — Dagger CI module (delegates to stuttgart-things/dagger/python)
+- `.dagger/homerun2-led-catcher/main.go` — Dagger CI module (delegates to stuttgart-things/dagger/python)
 - `.github/workflows/build-test.yaml` — GitHub Actions CI workflow
 - `docs/display-api.md` — `/display` API and standalone mode
 - `docs/raspberry-pi-deployment.md` — native Pi install: SD card, prep, venv + matrix library, first run

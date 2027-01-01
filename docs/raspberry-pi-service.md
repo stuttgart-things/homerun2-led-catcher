@@ -176,13 +176,13 @@ printf '[ledpi]\n192.168.10.120\n' > inventory.ini
 export SSH_USER=sthings SSH_PASSWORD='…'
 printf 'LED_API_TOKEN=%s\n' 'change-me' > ansible.env   # chmod 600, delete afterwards
 
-dagger -m github.com/stuttgart-things/dagger/ansible call execute \
+dagger call -m github.com/stuttgart-things/dagger/ansible execute \
   --src . \
   --requirements requirements.yml \
   --inventory inventory.ini \
   --playbooks sthings.container.homerun2_led_catcher_pi \
-  --ssh-user env:SSH_USER \
-  --ssh-password env:SSH_PASSWORD \
+  --ssh-user env://SSH_USER \
+  --ssh-password env://SSH_PASSWORD \
   --env-secrets file:ansible.env \
   --parameters "ansible_become_password='{{ lookup(\"env\", \"ANSIBLE_PASSWORD\") }}' led_api_token='{{ lookup(\"env\", \"LED_API_TOKEN\") }}' run_id=$(date +%s%N)" \
   --progress plain
